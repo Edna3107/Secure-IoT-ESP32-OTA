@@ -1,0 +1,14 @@
+pattern write thesis/%u/data
+pattern write thesis/%u/status
+pattern write thesis/%u/state
+pattern write thesis/%u/ota
+pattern read  thesis/%u/cmd
+pattern read  thesis/%u/ctrl
+
+user ota-manager
+topic read  thesis/+/data
+topic read  thesis/+/status
+topic read  thesis/+/state
+topic read  thesis/+/ota
+topic write thesis/+/cmd
+topic write thesis/+/ctrl

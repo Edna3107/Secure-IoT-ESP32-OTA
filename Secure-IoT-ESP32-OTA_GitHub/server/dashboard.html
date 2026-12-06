@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giám sát IoT bảo mật</title>
+<style>
+:root{--bg:#f5faff;--surf:#fff;--ink:#263a52;--mu:#667f99;--line:#dcebf7;--ac:#3f7bb8;--acbg:#e6f2fd;
+--ok:#0b7a55;--okbg:#c9f2e3;--bad:#c9244b;--badbg:#ffe1e8;--warn:#a45a0a;--warnbg:#fdf0d8;--btn:#9dcdf3;--btntx:#0e3556;--fill:#5fa8e0}
+@media (prefers-color-scheme:dark){:root{--bg:#121b27;--surf:#1b2736;--ink:#e6f0fa;--mu:#9db4cc;--line:#2b3c50;--ac:#8cc4f0;--acbg:#243449;
+--ok:#5ee0b0;--okbg:#10463a;--bad:#ff8aa5;--badbg:#52162c;--warn:#fbbf24;--warnbg:#4a3410;--btn:#6fb0e6;--btntx:#0b2540;--fill:#7ab8ee}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+code{font:12.5px Consolas,monospace}
+header{background:var(--surf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top{max-width:1180px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font-size:19px;margin:0;font-weight:700}
+nav{display:flex;gap:6px;flex:1}
+nav a{padding:7px 16px;border-radius:99px;color:var(--mu);text-decoration:none;font-weight:600;font-size:14px;cursor:pointer}
+nav a.act{background:var(--acbg);color:var(--ac)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--line);color:var(--mu)}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.ok{background:var(--okbg);color:var(--ok)}.badge.bad{background:var(--badbg);color:var(--bad)}
+main{max-width:1180px;margin:0 auto;padding:22px;display:grid;gap:22px}
+.tab{display:none;gap:22px}.tab.act{display:grid}
+h2{font-size:17px;margin:0 0 4px}
+.sub{margin:0 0 12px;color:var(--mu);font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.dev{border-radius:18px;padding:16px 18px;background:var(--surf);border:1px solid var(--line);border-top:4px solid var(--line)}
+.dev.on{border-top-color:var(--fill)}
+.dev-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.big{font-size:44px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.big small{font-size:18px;opacity:.7;margin-left:3px}
+.meter{position:relative;height:8px;border-radius:4px;background:var(--line);margin:10px 0}
+.meter i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--fill)}
+.meter b{position:absolute;top:-4px;width:3px;height:16px;background:var(--ac);border-radius:2px}
+.meta{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);color:var(--mu);font-size:13px}
+.note{font-size:13px;margin-top:8px;padding:6px 10px;border-radius:10px;background:var(--bg)}
+.note.ok{color:var(--ok)}.note.bad{color:var(--bad)}.note.warn{color:var(--warn)}
+.fan{width:56px;height:56px;color:var(--line);flex:none}.fan.spin{color:var(--fill)}
+.fan.spin .bl{transform-origin:24px 24px;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fanrow{display:flex;align-items:center;gap:14px}
+.seg{display:inline-flex;border:1.5px solid var(--btn);border-radius:99px;overflow:hidden;margin-top:6px}
+.seg button{background:transparent;color:var(--ac);border-radius:0;padding:6px 18px}
+.seg button.act{background:var(--fill);color:#fff}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row+.row{margin-top:12px}
+.muted{color:var(--mu);font-size:13px}
+input,select,button{font:inherit;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button{background:var(--btn);color:var(--btntx);border:0;cursor:pointer;font-weight:600}
+button.del{background:var(--badbg);color:var(--bad);padding:3px 10px;font-size:13px}
+input[type=checkbox]{width:18px;height:18px}
+label.sw{display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.live{margin-top:12px;padding:9px 12px;border-radius:10px;background:var(--bg);color:var(--mu);font-weight:600;font-size:14px}
+.live.on{background:var(--okbg);color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--ac);background:var(--acbg);padding:8px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto;margin-top:10px}
+.k{display:inline-block;padding:1px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--line);color:var(--mu)}
+.k.error{background:var(--badbg);color:var(--bad)}.k.warn{background:var(--warnbg);color:var(--warn)}
+.k.ota,.k.cmd{background:var(--acbg);color:var(--ac)}.k.auto,.k.fan{background:var(--okbg);color:var(--ok)}
+tr.t-fail td:last-child{color:var(--bad);font-weight:600}tr.t-ok td:last-child{color:var(--ok);font-weight:600}
+.msg{min-height:22px;margin-top:10px;font-size:14px;font-weight:600}
+.empty{padding:22px;border:2px dashed var(--line);border-radius:14px;color:var(--mu);text-align:center}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1>Giám sát IoT bảo mật</h1>
+  <nav id="nav">
+    <a data-t="mon" class="act">Giám sát</a>
+    <a data-t="mgr">Quản lý thiết bị</a>
+    <a data-t="log">Log hệ thống</a>
+  </nav>
+  <span id="mq" class="badge">Broker: ...</span>
+  <a href="/logout" style="color:var(--mu);font-size:13.5px;font-weight:600;text-decoration:none">Đăng xuất</a>
+</div></header>
+
+<main>
+<!-- ===== GIÁM SÁT ===== -->
+<div id="t-mon" class="tab act">
+  <section>
+    <h2>Node đang hoạt động</h2>
+    <p class="sub">Dữ liệu cập nhật tự động mỗi 2 giây.</p>
+    <div id="devs" class="grid"></div>
+    <div id="msg2" class="msg"></div>
+  </section>
+  <section>
+    <h2>Tự động bật quạt theo nhiệt độ</h2>
+    <p class="sub">Ngưỡng bật cao hơn ngưỡng tắt ít nhất 1 °C. Bấm bật/tắt thủ công sẽ tắt chế độ này.</p>
+    <div class="panel">
+      <div class="row">
+        <label class="sw"><input type="checkbox" id="aen"> Bật chế độ tự động</label>
+        <span class="muted">Đo nhiệt độ ở</span><select id="asrc"></select>
+        <span class="muted">Quạt ở</span><select id="atgt"></select>
+      </div>
+      <div class="row">
+        <span class="muted">Bật khi từ</span><input type="number" id="aon" step="0.5" style="width:90px"><span class="muted">°C</span>
+        <span class="muted">Tắt khi xuống</span><input type="number" id="aoff" step="0.5" style="width:90px"><span class="muted">°C</span>
+        <button id="btnAuto">Lưu cấu hình</button>
+      </div>
+      <div class="live" id="astat"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== QUẢN LÝ THIẾT BỊ ===== -->
+<div id="t-mgr" class="tab">
+  <section>
+    <h2>Danh sách thiết bị</h2>
+    <p class="sub">Thêm thiết bị bằng mã định danh trùng với CN trong chứng chỉ client (ví dụ <code>esp32-node-03</code>).</p>
+    <div class="panel">
+      <div class="row">
+        <input id="newdev" placeholder="esp32-node-03" style="width:220px">
+        <button id="btnAdd">Thêm thiết bị</button>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Mã thiết bị</th><th>Loại</th><th>Trạng thái</th><th>Firmware</th><th>Lần cuối thấy</th><th></th></tr></thead>
+        <tbody id="devtab"></tbody>
+      </table></div>
+      <div id="msg3" class="msg"></div>
+    </div>
+  </section>
+  <section>
+    <h2>Quản lý firmware</h2>
+    <p class="sub">Chọn đúng thiết bị rồi tải file <code>.ino.bin</code>. Version phải khớp <code>FW_VERSION</code> lúc build.</p>
+    <div class="panel">
+      <div class="row">
+        <select id="updev"></select>
+        <input type="file" id="file" accept=".bin">
+        <input type="number" id="upver" min="0" placeholder="Version" style="width:110px">
+        <button id="btnUp">Tải lên</button>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>Thiết bị</th><th>Version</th><th>File</th><th>Kích thước</th><th>SHA-256 (16 ký tự đầu)</th><th>Tải lên lúc</th><th></th></tr></thead>
+        <tbody id="fws"></tbody>
+      </table></div>
+      <div class="row" style="margin-top:16px;padding-top:14px;border-top:2px dotted var(--line)">
+        <select id="seldev"></select><select id="selver"></select>
+        <button id="btnUpd">Ký và cập nhật</button>
+      </div>
+      <div id="msg" class="msg"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== LOG ===== -->
+<div id="t-log" class="tab">
+  <section>
+    <h2>Log hệ thống</h2>
+    <p class="sub">60 sự kiện gần nhất: dữ liệu, lệnh, OTA, tải firmware, lỗi.</p>
+    <div class="panel"><div class="row">
+      <span class="muted">Lọc loại</span><select id="lf"><option value="">Tất cả</option></select>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Thời gian</th><th>Nguồn</th><th>Loại</th><th>Nội dung</th></tr></thead>
+      <tbody id="evs"></tbody>
+    </table></div></div>
+  </section>
+</div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tm = t => new Date(t * 1000).toLocaleString('vi-VN');
+const hasFan = d => d && (d.fan === 0 || d.fan === 1);
+const pct = t => Math.max(0, Math.min(100, (t - 15) / 25 * 100));
+let lastNow = 0, waiting = null, lastFw = [], autoDirty = false, lastEv = [];
+
+async function api(path, opts = {}) {
+  opts.headers = Object.assign({'X-Dashboard': '1'}, opts.headers || {});
+  const r = await fetch(path, opts);
+  if (r.status === 401) { location.href = '/login'; throw new Error('Het phien dang nhap'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const postJson = (p, b) => api(p, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)});
+
+function fillSelect(el, items, fmt) {
+  const cur = el.value;
+  el.innerHTML = items.map(v => `<option value="${esc(v)}">${esc(fmt(v))}</option>`).join('');
+  if (items.map(String).includes(cur)) el.value = cur;
+}
+function say(text, kind, sel = '#msg') {
+  const m = $(sel); m.textContent = text;
+  m.style.color = kind === 'bad' ? 'var(--bad)' : kind === 'warn' ? 'var(--warn)' : 'var(--ok)';
+}
+function fillVers() {
+  const dev = $('#seldev').value;
+  fillSelect($('#selver'), lastFw.filter(f => f.device === dev).map(f => f.ver), v => 'v' + v);
+}
+
+// ----- tab -----
+function showTab(t) {
+  if (!$('#t-' + t)) t = 'mon';
+  document.querySelectorAll('.tab').forEach(e => e.classList.toggle('act', e.id === 't-' + t));
+  document.querySelectorAll('#nav a').forEach(e => e.classList.toggle('act', e.dataset.t === t));
+  history.replaceState(null, '', '#' + t);
+}
+$('#nav').onclick = e => { const a = e.target.closest('a[data-t]'); if (a) showTab(a.dataset.t); };
+
+const FAN_SVG = on => `<svg class="fan ${on ? 'spin' : ''}" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+  <g class="bl"><path d="M24 24C22 14 26 6 33 7C38 14 31 21 24 24Z"/>
+  <path d="M24 24C22 14 26 6 33 7C38 14 31 21 24 24Z" transform="rotate(120 24 24)"/>
+  <path d="M24 24C22 14 26 6 33 7C38 14 31 21 24 24Z" transform="rotate(240 24 24)"/></g>
+  <circle cx="24" cy="24" r="3.5" fill="var(--surf)" stroke="currentColor" stroke-width="2"/></svg>`;
+
+function renderLog() {
+  const f = $('#lf').value;
+  const rows = lastEv.filter(e => !f || e.kind === f);
+  $('#evs').innerHTML = rows.map(e => {
+    const cls = (e.kind === 'error' || /^FAIL/.test(e.msg)) ? 't-fail' : /^OK/.test(e.msg) ? 't-ok' : '';
+    const kc = /^[a-z]+$/.test(e.kind) ? e.kind : '';
+    return `<tr class="${cls}"><td class="muted">${tm(e.t)}</td><td>${esc(e.device)}</td>
+      <td><span class="k ${kc}">${esc(e.kind)}</span></td><td>${esc(e.msg)}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">Chưa có sự kiện.</td></tr>';
+}
+$('#lf').onchange = renderLog;
+
+function render(s) {
+  lastNow = s.now; lastFw = s.firmware; lastEv = s.events;
+  const mq = $('#mq');
+  mq.textContent = s.mqtt ? 'Broker: đã nối (mTLS)' : 'Broker: mất kết nối';
+  mq.className = 'badge ' + (s.mqtt ? 'ok' : 'bad');
+  const a = s.auto, ids = Object.keys(s.devices).sort();
+  const isOn = d => d.online && d.last_seen && (s.now - d.last_seen) < 20;
+
+  // --- Giám sát ---
+  $('#devs').innerHTML = ids.length ? ids.map(id => {
+    const d = s.devices[id], age = d.last_seen ? s.now - d.last_seen : Infinity, on = isOn(d);
+    const pend = s.pending[id], ol = d.ota_last;
+    let body;
+    if (hasFan(d)) {
+      body = `<div class="fanrow">${FAN_SVG(d.fan)}<div>
+        <div style="font-size:22px;font-weight:600">${d.fan ? 'Quạt đang chạy' : 'Quạt đang dừng'}</div>
+        <div class="seg"><button class="${d.fan ? 'act' : ''}" data-fan="1" data-dev="${esc(id)}">Bật</button>
+        <button class="${d.fan ? '' : 'act'}" data-fan="0" data-dev="${esc(id)}">Tắt</button></div></div></div>`;
+    } else {
+      const t = d.temp;
+      const marks = (a.enabled && a.source === id)
+        ? `<b style="left:${pct(a.on)}%" title="Ngưỡng bật ${a.on} °C"></b><b style="left:${pct(a.off)}%;opacity:.45" title="Ngưỡng tắt ${a.off} °C"></b>` : '';
+      body = `<div class="big">${t != null ? esc(t) : '--'}<small>°C</small></div>
+        <div class="meter"><i style="width:${t != null ? pct(t) : 0}%"></i>${marks}</div>
+        <div class="muted">Độ ẩm <b style="font-size:18px">${d.hum != null ? esc(d.hum) : '--'}</b> %</div>`;
+    }
+    return `<article class="dev ${on ? 'on' : ''}">
+      <div class="dev-h"><b>${esc(id)}</b><span class="badge ${on ? 'ok' : ''}">${on ? 'online' : 'offline'}</span></div>
+      ${body}
+      <div class="meta"><div>Firmware <b>v${esc(d.fw ?? '?')}</b></div>
+      <div>${d.last_seen ? (age < 60 ? Math.round(age) + ' giây trước' : tm(d.last_seen)) : 'Chưa có dữ liệu'}</div></div>
+      ${pend ? `<div class="note warn">Đang chờ node báo kết quả OTA v${esc(pend.ver)}...</div>` : ''}
+      ${ol ? `<div class="note ${ol.ok ? 'ok' : 'bad'}">OTA gần nhất (${tm(ol.t)}): ${esc(ol.msg)}</div>` : ''}
+    </article>`;
+  }).join('') : '<div class="empty">Chưa có thiết bị nào. Vào tab Quản lý thiết bị để thêm.</div>';
+
+  const srcs = ids.filter(id => s.devices[id].temp != null);
+  const tgts = ids.filter(id => hasFan(s.devices[id]));
+  fillSelect($('#asrc'), srcs, v => v);
+  fillSelect($('#atgt'), tgts, v => v);
+  if (!autoDirty) {
+    if (srcs.includes(a.source)) $('#asrc').value = a.source;
+    if (tgts.includes(a.target)) $('#atgt').value = a.target;
+    $('#aon').value = a.on; $('#aoff').value = a.off; $('#aen').checked = a.enabled;
+  }
+  const st = s.devices[a.source], live = $('#astat');
+  live.className = 'live' + (a.enabled ? ' on' : '');
+  live.textContent = a.enabled
+    ? `Đang tự động: ${a.source} đo ${st && st.temp != null ? st.temp + ' °C' : '--'}. Quạt ở ${a.target} bật khi ≥ ${a.on} °C, tắt khi ≤ ${a.off} °C.`
+    : 'Chế độ tự động đang tắt.';
+
+  // --- Quản lý thiết bị ---
+  $('#devtab').innerHTML = ids.length ? ids.map(id => {
+    const d = s.devices[id], on = isOn(d);
+    const type = hasFan(d) ? 'Điều khiển quạt' : d.temp != null ? 'Cảm biến nhiệt độ/độ ẩm' : 'Chưa rõ';
+    return `<tr><td><b>${esc(id)}</b></td><td>${type}</td>
+      <td><span class="badge ${on ? 'ok' : ''}">${on ? 'online' : 'offline'}</span></td>
+      <td>${d.fw != null ? 'v' + esc(d.fw) : '?'}</td>
+      <td class="muted">${d.last_seen ? tm(d.last_seen) : '--'}</td>
+      <td><button class="del" data-rmdev="${esc(id)}">Xóa</button></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="muted">Chưa có thiết bị.</td></tr>';
+
+  $('#fws').innerHTML = s.firmware.length ? s.firmware.map(f => `<tr>
+    <td>${esc(f.device)}</td><td>v${esc(f.ver)}</td><td>${esc(f.file)}</td><td>${esc(f.size)} B</td>
+    <td><code>${esc(f.sha256)}</code></td><td>${tm(f.mtime)}</td>
+    <td><button class="del" data-dev="${esc(f.device)}" data-del="${esc(f.ver)}">Xóa</button></td></tr>`).join('')
+    : '<tr><td colspan="7" class="muted">Chưa có firmware nào.</td></tr>';
+  fillSelect($('#updev'), ids, v => v);
+  fillSelect($('#seldev'), ids, v => v);
+  fillVers();
+
+  // --- Log ---
+  const kinds = [...new Set(s.events.map(e => e.kind))].sort(), cur = $('#lf').value;
+  $('#lf').innerHTML = '<option value="">Tất cả</option>' + kinds.map(k => `<option>${esc(k)}</option>`).join('');
+  if (kinds.includes(cur)) $('#lf').value = cur;
+  renderLog();
+
+  if (waiting) {
+    const d = s.devices[waiting.device];
+    if (d && d.ota_last && d.ota_last.t >= waiting.since) {
+      say(`Node ${waiting.device} báo: ${d.ota_last.msg}`, d.ota_last.ok ? 'ok' : 'bad'); waiting = null;
+    } else if (!s.pending[waiting.device]) waiting = null;
+  }
+}
+
+async function poll() {
+  try { render(await api('/api/state')); }
+  catch (e) { $('#mq').textContent = 'Mất kết nối tới ota_manager'; $('#mq').className = 'badge bad'; }
+}
+
+// ----- quạt -----
+$('#devs').onclick = async e => {
+  const b = e.target.closest('button[data-fan]'); if (!b) return;
+  const on = b.dataset.fan === '1';
+  try {
+    const r = await postJson('/api/fan', {device: b.dataset.dev, on});
+    say(`Đã gửi lệnh ${on ? 'bật' : 'tắt'} quạt cho ${b.dataset.dev}` + (r.auto_off ? '. Chế độ tự động đã tắt.' : ''), 'ok', '#msg2');
+    if (r.auto_off) autoDirty = false;
+    poll();
+  } catch (err) { say('Lỗi: ' + err.message, 'bad', '#msg2'); }
+};
+
+// ----- tự động -----
+['asrc','atgt','aon','aoff','aen'].forEach(id => ['input','change'].forEach(ev => $('#' + id).addEventListener(ev, () => autoDirty = true)));
+$('#btnAuto').onclick = async () => {
+  try {
+    await postJson('/api/auto', {enabled: $('#aen').checked, source: $('#asrc').value, target: $('#atgt').value,
+      on: parseFloat($('#aon').value), off: parseFloat($('#aoff').value)});
+    autoDirty = false; say('Đã lưu cấu hình tự động', 'ok', '#msg2'); poll();
+  } catch (err) { say('Lỗi: ' + err.message, 'bad', '#msg2'); }
+};
+
+// ----- thêm / xóa thiết bị -----
+$('#btnAdd').onclick = async () => {
+  const device = $('#newdev').value.trim();
+  if (!device) return say('Nhập mã thiết bị', 'bad', '#msg3');
+  try { await postJson('/api/device/add', {device}); $('#newdev').value = ''; say(`Đã thêm ${device}`, 'ok', '#msg3'); poll(); }
+  catch (err) { say('Lỗi: ' + err.message, 'bad', '#msg3'); }
+};
+$('#devtab').onclick = async e => {
+  const b = e.target.closest('button[data-rmdev]'); if (!b) return;
+  const device = b.dataset.rmdev;
+  if (!confirm(`Xóa thiết bị ${device} cùng toàn bộ firmware của nó trên server?`)) return;
+  try { await postJson('/api/device/delete', {device}); say(`Đã xóa ${device}`, 'ok', '#msg3'); poll(); }
+  catch (err) { say('Lỗi: ' + err.message, 'bad', '#msg3'); }
+};
+
+// ----- firmware -----
+$('#seldev').onchange = fillVers;
+$('#btnUp').onclick = async () => {
+  const f = $('#file').files[0], v = $('#upver').value, dev = $('#updev').value;
+  if (!dev || !f || !v) return say('Chọn thiết bị, file .bin và nhập version', 'bad');
+  const fd = new FormData(); fd.append('file', f); fd.append('ver', v); fd.append('device', dev);
+  try { await api('/api/upload', {method:'POST', body: fd}); say(`Đã tải lên ${dev}/fw_v${v}.bin`, 'ok'); poll(); }
+  catch (e) { say('Lỗi: ' + e.message, 'bad'); }
+};
+$('#fws').onclick = async e => {
+  const b = e.target.closest('button[data-del]'); if (!b) return;
+  const ver = Number(b.dataset.del), device = b.dataset.dev;
+  if (!confirm(`Xóa ${device}/fw_v${ver}.bin khỏi server?`)) return;
+  try { await postJson('/api/delete', {device, ver}); say(`Đã xóa ${device}/fw_v${ver}.bin`, 'ok'); poll(); }
+  catch (err) { say('Lỗi: ' + err.message, 'bad'); }
+};
+$('#btnUpd').onclick = async () => {
+  const device = $('#seldev').value, ver = $('#selver').value;
+  if (!device || !ver) return say('Chọn thiết bị và version', 'bad');
+  if (!confirm(`Cập nhật ${device} lên v${ver}?`)) return;
+  const since = lastNow;
+  try {
+    const r = await postJson('/api/update', {device, ver: Number(ver)});
+    waiting = {device, since};
+    say(r.warn ? `Đã gửi lệnh. Lưu ý: ${r.warn}. Đang chờ node báo kết quả...` : `Đã gửi lệnh cập nhật ${device} lên v${ver}. Đang chờ node báo kết quả...`, r.warn ? 'warn' : 'ok');
+    poll();
+  } catch (e) { say('Lỗi: ' + e.message, 'bad'); }
+};
+
+showTab(location.hash.slice(1));
+poll();
+setInterval(poll, 2000);
+</script>
+</body>
+</html>
